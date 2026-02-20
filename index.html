@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Barber Shop - 8 Chairs</title>
+<style>
+body{
+font-family:Arial;
+background:#111;
+color:white;
+text-align:center;
+}
+input,button,select{
+padding:8px;
+margin:5px;
+border-radius:6px;
+border:none;
+}
+button{
+background:crimson;
+color:white;
+cursor:pointer;
+}
+.section{
+margin-top:20px;
+}
+.card{
+background:#1c1c1c;
+padding:10px;
+margin:10px;
+border-radius:8px;
+display:inline-block;
+width:200px;
+vertical-align:top;
+}
+.empty{
+color:gray;
+}
+.total{
+font-size:20px;
+color:gold;
+margin-top:20px;
+}
+</style>
+</head>
+<body>
+
+<h2>💈 Barber Shop Manager - 8 Chairs</h2>
+
+<div class="section">
+<h3>Add Walk-in Client</h3>
+<input type="text" id="name" placeholder="Client Name">
+<input type="number" id="price" placeholder="Service Price">
+<button onclick="addClient()">Add</button>
+</div>
+
+<div class="section">
+<h3>Waiting List</h3>
+<div id="queue"></div>
+</div>
+
+<div class="section">
+<h3>Chairs</h3>
+<div id="chairs"></div>
+</div>
+
+<div class="total">
+Today's Revenue: $<span id="total">0</span>
+</div>
+
+<button onclick="resetDay()">Start New Day</button>
+
+<script>
+let queue = JSON.parse(localStorage.getItem("queue")) || [];
+let chairs = JSON.parse(localStorage.getItem("chairs")) || Array(8).fill(null);
+let total = JSON.parse(localStorage.getItem("total")) || 0;
+
+function save(){
+localStorage.setItem("queue",JSON.stringify(queue));
+localStorage.setItem("chairs",JSON.stringify(chairs));
+localStorage.setItem("total",JSON.stringify(total));
+}
+
+function renderQueue(){
+let q=document.getElementById("queue");
+q.innerHTML="";
+queue.forEach((c,i)=>{
+q.innerHTML+=`
+<div class="card">
+<b>${c.name}</b><br>
+$${c.price}<br>
+<select onchange="assign(${i},this.value)">
+<option value="">Assign Chair</option>
+${chairs.map((x,index)=> x? "" : `<option value="${index}">Chair ${index+1}</option>`).join("")}
+</select>
+</div>`;
+});
+}
+
+function renderChairs(){
+let c=document.getElementById("chairs");
+c.innerHTML="";
+chairs.forEach((chair,i)=>{
+if(chair){
+c.innerHTML+=`
+<div class="card">
+💺 Chair ${i+1}<br>
+<b>${chair.name}</b><br>
+$${chair.price}<br>
+<button onclick="finish(${i})">Finish</button>
+</div>`;
+}else{
+c.innerHTML+=`
+<div class="card empty">
+💺 Chair ${i+1}<br>
+Empty
+</div>`;
+}
+});
+document.getElementById("total").innerText=total;
+}
+
+function addClient(){
+let name=document.getElementById("name").value;
+let price=parseFloat(document.getElementById("price").value);
+if(!name||!price) return alert("Enter name and price");
+queue.push({name,price});
+save();
+renderQueue();
+renderChairs();
+document.getElementById("name").value="";
+document.getElementById("price").value="";
+}
+
+function assign(qIndex,chairIndex){
+if(chairIndex==="")return;
+chairs[chairIndex]=queue[qIndex];
+queue.splice(qIndex,1);
+save();
+renderQueue();
+renderChairs();
+}
+
+function finish(index){
+total+=chairs[index].price;
+chairs[index]=null;
+save();
+renderChairs();
+}
+
+function resetDay(){
+if(confirm("Reset today's revenue?")){
+total=0;
+save();
+renderChairs();
+}
+}
+
+renderQueue();
+renderChairs();
+</script>
+
+</body>
+</html>
